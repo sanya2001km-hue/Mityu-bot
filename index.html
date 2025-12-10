@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MITYA UC BOT - Магазин игровой валюты</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+
+        :root {
+            --primary: #8a2be2;
+            --primary-dark: #6a1cb3;
+            --secondary: #ff6b35;
+            --dark: #1a1a2e;
+            --darker: #0f0f1a;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+        }
+
+        body {
+            background: var(--darker);
+            color: var(--light);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(138, 43, 226, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            animation: moveBackground 20s linear infinite;
+        }
+
+        @keyframes moveBackground {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--dark);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--gray);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section {
+            background: var(--dark);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            font-size: 24px;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .game-card {
+            background: linear-gradient(135deg, #2d2d4d, #1a1a2e);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 20px rgba(138, 43, 226, 0.3);
+        }
+
+        .game-card.active {
+            border-color: var(--secondary);
+            background: linear-gradient(135deg, #3d3d6d, #2a2a3e);
+        }
+
+        .game-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .game-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .game-desc {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .products-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .product-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .product-card:hover {
+            background: rgba(138, 43, 226, 0.1);
+            transform: translateX(5px);
+        }
+
+        .product-card.highlight {
+            border-left-color: var(--secondary);
+            background: rgba(255, 107, 53, 0.1);
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .product-amount {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .product-price {
+            text-align: right;
+        }
+
+        .current-price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .old-price {
+            font-size: 14px;
+            color: var(--gray);
+            text-decoration: line-through;
+            margin-top: 5px;
+        }
+
+        .discount-badge {
+            background: var(--danger);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .order-form {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--light);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            color: var(--light);
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(138, 43, 226, 0.1);
+        }
+
+        .form-input::placeholder {
+            color: rgba(255,255,255,0.5);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            text-decoration: none;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(138, 43, 226, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--gray), #5a6268);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #218838);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #c82333);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #e0a800);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 10px 0;
+        }
+
+        .back-btn:hover {
+            color: var(--secondary);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(138, 43, 226, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.error {
+            background: var(--danger);
+        }
+
+        .notification.warning {
+            background: var(--warning);
+            color: var(--dark);
+        }
+
+        .tg-btn {
+            background: linear-gradient(135deg, #3390ec, #1976d2);
+            margin-top: 10px;
+        }
+
+        .tg-btn:hover {
+            background: linear-gradient(135deg, #1976d2, #0d5db4);
+        }
+
+        .payment-methods {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .payment-method {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .payment-method:hover {
+            background: rgba(138, 43, 226, 0.1);
+            border-color: var(--primary);
+        }
+
+        .payment-method.active {
+            border-color: var(--secondary);
+            background: rgba(255, 107, 53, 0.1);
+        }
+
+        .payment-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .payment-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .status-pending { background: rgba(255, 193, 7, 0.2); color: var(--warning); }
+        .status-completed { background: rgba(40, 167, 69, 0.2); color: var(--success); }
+        .status-cancelled { background: rgba(220, 53, 69, 0.2); color: var(--danger); }
+
+        .order-history {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-game {
+            font-weight: 600;
+            color: var(--secondary);
+        }
+
+        .history-date {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .history-details {
+            font-size: 14px;
+        }
+
+        .history-price {
+            font-weight: 600;
+            color: var(--secondary);
+            margin-top: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .game-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .btn-group {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .emoji {
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 MITYA UC BOT</h1>
+            <p>Магазин игровой валюты и пополнений</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="stats-balance">0 ₽</div>
+                <div class="stat-label">Ваш баланс</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stats-orders">0</div>
+                <div class="stat-label">Заказов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stats-spent">0 ₽</div>
+                <div class="stat-label">Всего потрачено</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stats-discount">0%</div>
+                <div class="stat-label">Средняя скидка</div>
+            </div>
+        </div>
+
+        <!-- Главный экран -->
+        <div id="main-screen">
+            <div class="section">
+                <h2 class="section-title"><i>🎮</i> Игры и сервисы</h2>
+                <div class="game-grid">
+                    <div class="game-card" data-game="pubg">
+                        <span class="game-icon">🎯</span>
+                        <div class="game-name">PUBG Mobile</div>
+                        <div class="game-desc">UC, скины, предметы</div>
+                    </div>
+                    <div class="game-card" data-game="steam">
+                        <span class="game-icon">💻</span>
+                        <div class="game-name">Steam</div>
+                        <div class="game-desc">Пополнение кошелька</div>
+                    </div>
+                    <div class="game-card" data-game="telegram">
+                        <span class="game-icon">⭐</span>
+                        <div class="game-name">Telegram Stars</div>
+                        <div class="game-desc">Звёзды для авторов</div>
+                    </div>
+                    <div class="game-card" data-game="freefire">
+                        <span class="game-icon">🔥</span>
+                        <div class="game-name">Free Fire</div>
+                        <div class="game-desc">Алмазы, предметы</div>
+                    </div>
+                    <div class="game-card" data-game="mobilelegends">
+                        <span class="game-icon">⚔️</span>
+                        <div class="game-name">Mobile Legends</div>
+                        <div class="game-desc">Алмазы ML</div>
+                    </div>
+                    <div class="game-card" data-game="genshin">
+                        <span class="game-icon">🌟</span>
+                        <div class="game-name">Genshin Impact</div>
+                        <div class="game-desc">Кристаллы, Welkin</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><i>⚡</i> Быстрые действия</h2>
+                <div class="btn-group">
+                    <button class="btn" id="btn-orders">📋 Мои заказы</button>
+                    <button class="btn btn-secondary" id="btn-profile">👤 Профиль</button>
+                    <button class="btn btn-warning" id="btn-support">📞 Поддержка</button>
+                    <button class="btn btn-success" id="btn-refresh">🔄 Обновить</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><i>🔥</i> Популярные товары</h2>
+                <div class="products-list" id="popular-products">
+                    <!-- Товары будут загружены динамически -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран выбора товара -->
+        <div id="products-screen" style="display: none;">
+            <button class="back-btn" id="back-from-products">
+                ← Назад к играм
+            </button>
+            
+            <div class="section">
+                <h2 class="section-title" id="products-title">🎮 Выбор товара</h2>
+                <div class="products-list" id="products-list">
+                    <!-- Товары будут загружены динамически -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран оформления заказа -->
+        <div id="order-screen" style="display: none;">
+            <button class="back-btn" id="back-from-order">
+                ← Назад к товарам
+            </button>
+            
+            <div class="section">
+                <h2 class="section-title" id="order-title">🛒 Оформление заказа</h2>
+                
+                <div id="order-info">
+                    <!-- Информация о заказе -->
+                </div>
+                
+                <div class="order-form" id="order-form">
+                    <div class="form-group">
+                        <label class="form-label">Ваш игровой ID:</label>
+                        <input type="text" class="form-input" id="player-id" 
+                               placeholder="Введите ваш игровой ID" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Email для уведомлений (необязательно):</label>
+                        <input type="email" class="form-input" id="player-email" 
+                               placeholder="email@example.com">
+                    </div>
+                    
+                    <button class="btn btn-success" id="btn-confirm-order">
+                        ✅ Подтвердить данные
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран оплаты -->
+        <div id="payment-screen" style="display: none;">
+            <button class="back-btn" id="back-from-payment">
+                ← Назад к заказу
+            </button>
+            
+            <div class="section">
+                <h2 class="section-title">💳 Оплата заказа</h2>
+                
+                <div id="payment-info">
+                    <!-- Информация о платеже -->
+                </div>
+                
+                <h3>Выберите способ оплаты:</h3>
+                <div class="payment-methods">
+                    <div class="payment-method" data-method="card">
+                        <span class="payment-icon">💳</span>
+                        <div class="payment-name">Карта РФ</div>
+                    </div>
+                    <div class="payment-method" data-method="sbp">
+                        <span class="payment-icon">💎</span>
+                        <div class="payment-name">СБП</div>
+                    </div>
+                    <div class="payment-method" data-method="yoomoney">
+                        <span class="payment-icon">📱</span>
+                        <div class="payment-name">ЮMoney</div>
+                    </div>
+                    <div class="payment-method" data-method="qiwi">
+                        <span class="payment-icon">🥝</span>
+                        <div class="payment-name">QIWI</div>
+                    </div>
+                </div>
+                
+                <button class="btn btn-success" id="btn-proceed-payment" style="display: none;">
+                    Перейти к оплате
+                </button>
+                
+                <div id="payment-instructions" style="display: none; margin-top: 20px;">
+                    <!-- Инструкции по оплате -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран истории заказов -->
+        <div id="history-screen" style="display: none;">
+            <button class="back-btn" id="back-from-history">
+                ← Назад в меню
+            </button>
+            
+            <div class="section">
+                <h2 class="section-title">📋 История заказов</h2>
+                
+                <div class="order-history" id="order-history">
+                    <!-- История заказов -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран профиля -->
+        <div id="profile-screen" style="display: none;">
+            <button class="back-btn" id="back-from-profile">
+                ← Назад в меню
+            </button>
+            
+            <div class="section">
+                <h2 class="section-title">👤 Ваш профиль</h2>
+                
+                <div id="profile-info">
+                    <!-- Информация профиля -->
+                </div>
+                
+                <div class="btn-group" style="margin-top: 30px;">
+                    <button class="btn btn-secondary" id="btn-edit-profile">
+                        ✏️ Редактировать
+                    </button>
+                    <button class="btn btn-danger" id="btn-logout">
+                        🚪 Выйти
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Загрузка -->
+        <div class="loading" id="loading">
+            <div class="loading-spinner"></div>
+            <p>Загрузка...</p>
+        </div>
+
+        <!-- Уведомления -->
+        <div class="notification" id="notification"></div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        
+        // Расширяем на весь экран
+        tg.expand();
+        tg.enableClosingConfirmation();
+        
+        // Основные переменные состояния
+        let state = {
+            currentGame: null,
+            currentProduct: null,
+            currentOrder: null,
+            userData: null,
+            products: {},
+            orders: []
+        };
+
+        // Эмуляция данных (в реальном приложении будет API)
+        const mockData = {
+            user: {
+                id: tg.initDataUnsafe.user?.id || 123456789,
+                username: tg.initDataUnsafe.user?.username || 'test_user',
+                firstName: tg.initDataUnsafe.user?.first_name || 'Иван',
+                lastName: tg.initDataUnsafe.user?.last_name || 'Иванов',
+                balance: 1500,
+                totalSpent: 8500,
+                totalOrders: 7,
+                registrationDate: '2024-01-15'
+            },
+            
+            products: {
+                pubg: [
+                    { id: 1, name: '60 UC', amount: '60 UC', price: 76, oldPrice: 95, category: 'uc' },
+                    { id: 2, name: '325 UC', amount: '325 UC', price: 380, oldPrice: 475, category: 'uc' },
+                    { id: 3, name: '1320 UC', amount: '1320 UC', price: 1519, oldPrice: 1900, category: 'uc' },
+                    { id: 4, name: '3850 UC', amount: '3850 UC', price: 3781, oldPrice: 4730, category: 'uc' },
+                    { id: 5, name: 'Золотой набор', amount: 'Золото', price: 299, oldPrice: 399, category: 'gold' }
+                ],
+                steam: [
+                    { id: 11, name: '50 ₽ Steam', amount: '50₽', price: 50, oldPrice: 0, category: 'wallet' },
+                    { id: 12, name: '500 ₽ Steam', amount: '500₽', price: 500, oldPrice: 0, category: 'wallet' },
+                    { id: 13, name: '1000 ₽ Steam', amount: '1000₽', price: 1000, oldPrice: 0, category: 'wallet' }
+                ],
+                telegram: [
+                    { id: 21, name: '100 ⭐ Stars', amount: '100 Stars', price: 190, oldPrice: 0, category: 'stars' },
+                    { id: 22, name: '500 ⭐ Stars', amount: '500 Stars', price: 850, oldPrice: 0, category: 'stars' }
+                ]
+            },
+            
+            orders: [
+                { id: 1001, game: 'pubg', product: '325 UC', amount: '325 UC', price: 380, status: 'completed', date: '2024-03-10', playerId: '5123456789' },
+                { id: 1002, game: 'steam', product: '1000 ₽ Steam', amount: '1000₽', price: 1000, status: 'completed', date: '2024-03-08', playerId: 'steam_user_123' },
+                { id: 1003, game: 'pubg', product: '1320 UC', amount: '1320 UC', price: 1519, status: 'pending', date: '2024-03-12', playerId: '5123456789' }
+            ]
+        };
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUserData();
+            await loadProducts();
+            updateStats();
+            showPopularProducts();
+            setupEventListeners();
+        });
+
+        // Загрузка данных пользователя
+        async function loadUserData() {
+            showLoading();
+            
+            // В реальном приложении здесь будет запрос к API
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            state.userData = mockData.user;
+            state.orders = mockData.orders;
+            
+            hideLoading();
+        }
+
+        // Загрузка товаров
+        async function loadProducts() {
+            state.products = mockData.products;
+        }
+
+        // Обновление статистики
+        function updateStats() {
+            if (!state.userData) return;
+            
+            document.getElementById('stats-balance').textContent = `${state.userData.balance} ₽`;
+            document.getElementById('stats-orders').textContent = state.userData.totalOrders;
+            document.getElementById('stats-spent').textContent = `${state.userData.totalSpent} ₽`;
+            
+            // Рассчитываем среднюю скидку
+            let totalDiscount = 0;
+            let count = 0;
+            
+            Object.values(state.products).flat().forEach(product => {
+                if (product.oldPrice > 0) {
+                    const discount = Math.round((1 - product.price / product.oldPrice) * 100);
+                    totalDiscount += discount;
+                    count++;
+                }
+            });
+            
+            const avgDiscount = count > 0 ? Math.round(totalDiscount / count) : 0;
+            document.getElementById('stats-discount').textContent = `${avgDiscount}%`;
+        }
+
+        // Показать популярные товары
+        function showPopularProducts() {
+            const container = document.getElementById('popular-products');
+            container.innerHTML = '';
+            
+            // Собираем все товары
+            const allProducts = Object.values(state.products).flat();
+            
+            // Сортируем по популярности (в демо - случайно)
+            const popular = [...allProducts].sort(() => Math.random() - 0.5).slice(0, 5);
+            
+            popular.forEach(product => {
+                const discount = product.oldPrice > 0 
+                    ? Math.round((1 - product.price / product.oldPrice) * 100)
+                    : 0;
+                
+                const productElement = document.createElement('div');
+                productElement.className = 'product-card';
+                productElement.innerHTML = `
+                    <div class="product-info">
+                        <div class="product-name">${product.name}</div>
+                        <div class="product-amount">${product.amount}</div>
+                    </div>
+                    <div class="product-price">
+                        <div class="current-price">${product.price} ₽</div>
+                        ${product.oldPrice > 0 ? 
+                            `<div class="old-price">${product.oldPrice} ₽</div>` : ''}
+                    </div>
+                    ${discount > 0 ? `<span class="discount-badge">-${discount}%</span>` : ''}
+                `;
+                
+                productElement.addEventListener('click', () => {
+                    selectProduct(product);
+                });
+                
+                container.appendChild(productElement);
+            });
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Выбор игры
+            document.querySelectorAll('.game-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const game = card.dataset.game;
+                    selectGame(game);
+                });
+            });
+
+            // Кнопки на главном экране
+            document.getElementById('btn-orders').addEventListener('click', showOrderHistory);
+            document.getElementById('btn-profile').addEventListener('click', showProfile);
+            document.getElementById('btn-support').addEventListener('click', showSupport);
+            document.getElementById('btn-refresh').addEventListener('click', refreshData);
+
+            // Кнопки назад
+            document.getElementById('back-from-products').addEventListener('click', () => showScreen('main'));
+            document.getElementById('back-from-order').addEventListener('click', () => showScreen('products'));
+            document.getElementById('back-from-payment').addEventListener('click', () => showScreen('order'));
+            document.getElementById('back-from-history').addEventListener('click', () => showScreen('main'));
+            document.getElementById('back-from-profile').addEventListener('click', () => showScreen('main'));
+
+            // Подтверждение заказа
+            document.getElementById('btn-confirm-order').addEventListener('click', confirmOrder);
+
+            // Выбор способа оплаты
+            document.querySelectorAll('.payment-method').forEach(method => {
+                method.addEventListener('click', function() {
+                    document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const paymentMethod = this.dataset.method;
+                    selectPaymentMethod(paymentMethod);
+                });
+            });
+
+            // Оплата
+            document.getElementById('btn-proceed-payment').addEventListener('click', processPayment);
+
+            // Профиль
+            document.getElementById('btn-edit-profile').addEventListener('click', editProfile);
+            document.getElementById('btn-logout').addEventListener('click', logout);
+        }
+
+        // Выбор игры
+        function selectGame(game) {
+            state.currentGame = game;
+            
+            // Обновляем заголовок
+            const gameNames = {
+                pubg: 'PUBG Mobile',
+                steam: 'Steam',
+                telegram: 'Telegram Stars',
+                freefire: 'Free Fire',
+                mobilelegends: 'Mobile Legends',
+                genshin: 'Genshin Impact'
+            };
+            
+            document.getElementById('products-title').innerHTML = 
+                `${gameNames[game] || game} - Выбор товара`;
+            
+            // Показываем товары для выбранной игры
+            showProductsForGame(game);
+            
+            // Переключаем экран
+            showScreen('products');
+        }
+
+        // Показать товары для игры
+        function showProductsForGame(game) {
+            const container = document.getElementById('products-list');
+            container.innerHTML = '';
+            
+            const products = state.products[game] || [];
+            
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--gray);">
+                        <div class="emoji">😔</div>
+                        <p style="margin-top: 10px;">Товары временно отсутствуют</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            products.forEach(product => {
+                const discount = product.oldPrice > 0 
+                    ? Math.round((1 - product.price / product.oldPrice) * 100)
+                    : 0;
+                
+                const productElement = document.createElement('div');
+                productElement.className = 'product-card';
+                if (discount > 20) productElement.classList.add('highlight');
+                
+                productElement.innerHTML = `
+                    <div class="product-info">
+                        <div class="product-name">${product.name}</div>
+                        <div class="product-amount">${product.amount}</div>
+                    </div>
+                    <div class="product-price">
+                        <div class="current-price">${product.price} ₽</div>
+                        ${product.oldPrice > 0 ? 
+                            `<div class="old-price">${product.oldPrice} ₽</div>` : ''}
+                    </div>
+                    ${discount > 0 ? `<span class="discount-badge">-${discount}%</span>` : ''}
+                `;
+                
+                productElement.addEventListener('click', () => {
+                    selectProduct(product);
+                });
+                
+                container.appendChild(productElement);
+            });
+        }
+
+        // Выбор товара
+        function selectProduct(product) {
+            state.currentProduct = product;
+            
+            // Обновляем информацию о заказе
+            const discount = product.oldPrice > 0 
+                ? Math.round((1 - product.price / product.oldPrice) * 100)
+                : 0;
+            
+            const orderInfo = document.getElementById('order-info');
+            orderInfo.innerHTML = `
+                <div style="background: rgba(138, 43, 226, 0.1); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 10px;">${product.name}</h3>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Количество:</span>
+                        <strong>${product.amount}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Цена:</span>
+                        <strong style="color: var(--secondary); font-size: 24px;">${product.price} ₽</strong>
+                    </div>
+                    ${discount > 0 ? `
+                        <div style="display: flex; justify-content: space-between;">
+                            <span>Скидка:</span>
+                            <strong style="color: var(--success);">${discount}%</strong>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            // Показываем форму заказа
+            document.getElementById('order-form').style.display = 'block';
+            
+            // Переключаем экран
+            showScreen('order');
+        }
+
+        // Подтверждение заказа
+        function confirmOrder() {
+            const playerId = document.getElementById('player-id').value.trim();
+            const email = document.getElementById('player-email').value.trim();
+            
+            if (!playerId) {
+                showNotification('Введите ваш игровой ID!', 'error');
+                return;
+            }
+            
+            // Создаем заказ
+            state.currentOrder = {
+                id: Date.now(),
+                product: state.currentProduct,
+                playerId: playerId,
+                email: email,
+                date: new Date().toISOString().split('T')[0],
+                status: 'pending'
+            };
+            
+            // Обновляем информацию о платеже
+            const paymentInfo = document.getElementById('payment-info');
+            paymentInfo.innerHTML = `
+                <div style="background: rgba(255, 107, 53, 0.1); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 10px;">Заказ #${state.currentOrder.id}</h3>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>Товар:</span>
+                        <strong>${state.currentProduct.name}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>ID игрока:</span>
+                        <strong>${playerId}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <span>К оплате:</span>
+                        <strong style="color: var(--secondary); font-size: 24px;">${state.currentProduct.price} ₽</strong>
+                    </div>
+                </div>
+            `;
+            
+            // Переключаем экран
+            showScreen('payment');
+        }
+
+        // Выбор способа оплаты
+        function selectPaymentMethod(method) {
+            const methodNames = {
+                card: 'Банковская карта (Россия)',
+                sbp: 'Система быстрых платежей (СБП)',
+                yoomoney: 'ЮMoney',
+                qiwi: 'QIWI Кошелёк'
+            };
+            
+            const instructions = {
+                card: 'Оплата картой Visa/Mastercard/MIR. Введите данные карты в безопасной форме.',
+                sbp: 'Оплата через СБП. Выберите ваш банк в списке и подтвердите платеж.',
+                yoomoney: 'Оплата через ЮMoney. Войдите в свой аккаунт и подтвердите платеж.',
+                qiwi: 'Оплата через QIWI. Введите номер кошелька и подтвердите платеж.'
+            };
+            
+            document.getElementById('btn-proceed-payment').style.display = 'block';
+            
+            const instructionsDiv = document.getElementById('payment-instructions');
+            instructionsDiv.style.display = 'block';
+            instructionsDiv.innerHTML = `
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                    <strong>${methodNames[method]}</strong>
+                    <p style="margin-top: 10px; font-size: 14px;">${instructions[method]}</p>
+                </div>
+            `;
+        }
+
+        // Обработка оплаты
+        function processPayment() {
+            showLoading();
+            
+            // Имитация процесса оплаты
+            setTimeout(() => {
+                hideLoading();
+                
+                // Обновляем статус заказа
+                state.currentOrder.status = 'completed';
+                state.orders.unshift(state.currentOrder);
+                
+                // Обновляем статистику пользователя
+                state.userData.totalOrders++;
+                state.userData.totalSpent += state.currentProduct.price;
+                
+                // Показываем уведомление об успехе
+                showNotification('✅ Оплата прошла успешно! Заказ принят в обработку.', 'success');
+                
+                // Возвращаем на главный экран
+                setTimeout(() => {
+                    showScreen('main');
+                    updateStats();
+                }, 2000);
+                
+            }, 2000);
+        }
+
+        // Показать историю заказов
+        function showOrderHistory() {
+            const container = document.getElementById('order-history');
+            container.innerHTML = '';
+            
+            if (state.orders.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--gray);">
+                        <div class="emoji">📭</div>
+                        <p style="margin-top: 10px;">У вас пока нет заказов</p>
+                        <button class="btn" style="margin-top: 20px;" onclick="showScreen(\'main\')">
+                            Сделать первый заказ
+                        </button>
+                    </div>
+                `;
+            } else {
+                state.orders.forEach(order => {
+                    const statusClass = `status-${order.status}`;
+                    const statusText = {
+                        completed: '✅ Выполнен',
+                        pending: '⏳ Ожидает оплаты',
+                        cancelled: '❌ Отменен'
+                    }[order.status] || order.status;
+                    
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    historyItem.innerHTML = `
+                        <div class="history-header">
+                            <span class="history-game">${order.game || 'Игра'}</span>
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="history-details">
+                            <div>${order.product}</div>
+                            <div style="font-size: 12px; color: var(--gray); margin-top: 5px;">
+                                ID: ${order.playerId}
+                            </div>
+                        </div>
+                        <div class="history-header" style="margin-top: 10px;">
+                            <span class="history-date">${order.date}</span>
+                            <span class="history-price">${order.price} ₽</span>
+                        </div>
+                    `;
+                    
+                    container.appendChild(historyItem);
+                });
+            }
+            
+            showScreen('history');
+        }
+
+        // Показать профиль
+        function showProfile() {
+            const container = document.getElementById('profile-info');
+            
+            container.innerHTML = `
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, var(--primary), var(--secondary)); 
+                         border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                        ${state.userData.firstName.charAt(0)}
+                    </div>
+                    <h3>${state.userData.firstName} ${state.userData.lastName}</h3>
+                    <p style="color: var(--gray);">@${state.userData.username}</p>
+                </div>
+                
+                <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <span>ID пользователя:</span>
+                        <strong>${state.userData.id}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <span>Дата регистрации:</span>
+                        <strong>${state.userData.registrationDate}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <span>Баланс:</span>
+                        <strong style="color: var(--success);">${state.userData.balance} ₽</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                        <span>Всего заказов:</span>
+                        <strong>${state.userData.totalOrders}</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Всего потрачено:</span>
+                        <strong style="color: var(--secondary);">${state.userData.totalSpent} ₽</strong>
+                    </div>
+                </div>
+            `;
+            
+            showScreen('profile');
+        }
+
+        // Показать поддержку
+        function showSupport() {
+            tg.openTelegramLink(`https://t.me/mitya_support`);
+        }
+
+        // Обновить данные
+        function refreshData() {
+            showLoading();
+            
+            setTimeout(async () => {
+                await loadUserData();
+                await loadProducts();
+                updateStats();
+                showPopularProducts();
+                hideLoading();
+                
+                showNotification('Данные обновлены!', 'success');
+            }, 1000);
+        }
+
+        // Редактировать профиль
+        function editProfile() {
+            showNotification('Функция в разработке', 'warning');
+        }
+
+        // Выйти
+        function logout() {
+            tg.showPopup({
+                title: 'Выход',
+                message: 'Вы уверены, что хотите выйти?',
+                buttons: [
+                    {id: 'yes', type: 'destructive', text: 'Выйти'},
+                    {id: 'no', type: 'cancel', text: 'Отмена'}
+                ]
+            }, (buttonId) => {
+                if (buttonId === 'yes') {
+                    tg.close();
+                }
+            });
+        }
+
+        // Показать экран
+        function showScreen(screenName) {
+            // Скрываем все экраны
+            document.getElementById('main-screen').style.display = 'none';
+            document.getElementById('products-screen').style.display = 'none';
+            document.getElementById('order-screen').style.display = 'none';
+            document.getElementById('payment-screen').style.display = 'none';
+            document.getElementById('history-screen').style.display = 'none';
+            document.getElementById('profile-screen').style.display = 'none';
+            
+            // Показываем нужный экран
+            document.getElementById(`${screenName}-screen`).style.display = 'block';
+            
+            // Прокручиваем наверх
+            window.scrollTo(0, 0);
+        }
+
+        // Показать загрузку
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        // Скрыть загрузку
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Показать уведомление
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification';
+            notification.classList.add(type);
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        // Отправка данных в бота
+        function sendDataToBot(data) {
+            if (tg.sendData) {
+                tg.sendData(JSON.stringify(data));
+            }
+        }
+
+        // Обработка данных от бота
+        tg.onEvent('webAppDataReceived', (event) => {
+            const data = JSON.parse(event.data);
+            console.log('Data from bot:', data);
+        });
+
+        // Инициализация темы Telegram
+        function updateTheme() {
+            if (tg.colorScheme === 'dark') {
+                document.documentElement.style.setProperty('--light', '#f8f9fa');
+                document.documentElement.style.setProperty('--dark', '#1a1a2e');
+                document.documentElement.style.setProperty('--darker', '#0f0f1a');
+            } else {
+                document.documentElement.style.setProperty('--light', '#1a1a2e');
+                document.documentElement.style.setProperty('--dark', '#ffffff');
+                document.documentElement.style.setProperty('--darker', '#f8f9fa');
+            }
+        }
+
+        tg.onEvent('themeChanged', updateTheme);
+        updateTheme();
+    </script>
+</body>
+</html>
